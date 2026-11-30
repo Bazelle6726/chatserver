@@ -1,9 +1,7 @@
+// Comments for this file are in CODE_NOTES.md under "web/src/components/RoomList.jsx".
 import { use, useState } from "react";
 import { api } from "../api.js";
 
-// Load now, and again after every join (member counts move). The list is a
-// cached promise, read with use(): one request per user and join count, so
-// a re-render doesn't fetch again, and another user never sees this one's.
 let cached = { key: null, rooms: null };
 function roomsFor(key, onError) {
   if (cached.key !== key) {

@@ -1,9 +1,8 @@
+// Comments for this file are in CODE_NOTES.md under "web/src/components/ChatRoom.jsx".
 import { useState, useSyncExternalStore } from "react";
 import { api } from "../api.js";
 import { getRoomFeed } from "../roomFeed.js";
 
-// One open room: joins it, starts the live feed, loads the history, and lets
-// you post. App gives it a new key per room, so switching rooms starts fresh.
 export default function ChatRoom({ me, room, onJoined, onStatus, onError }) {
   if (!me || !room) {
     return (
@@ -28,7 +27,7 @@ function OpenRoom({ me, room, onJoined, onStatus, onError }) {
     if (!text.trim()) return;
     try {
       await api("POST", `/rooms/${room.id}/messages`, { body: { text } });
-      setText(""); // the live feed shows it, filtered like everyone else's
+      setText("");
     } catch (err) {
       onError(err);
     }
@@ -60,8 +59,6 @@ function OpenRoom({ me, room, onJoined, onStatus, onError }) {
   );
 }
 
-// Keep the newest message in view. A ref callback on the last message runs
-// each time a new message becomes the last one.
 function scrollIntoView(el) {
   if (el) el.parentElement.scrollTop = el.parentElement.scrollHeight;
 }

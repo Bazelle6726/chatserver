@@ -1,18 +1,12 @@
 package ratelimit
 
+// Comments for this file are in CODE_NOTES.md under "internal/ratelimit/ratelimit_fuzz_test.go".
+
 import (
 	"testing"
 	"time"
 )
 
-// The package promises "N a second on average, in bursts of up to M", and
-// that forgetting an idle key "loses nothing" (a bucket idle that long is
-// full anyway). Together: in any stretch of time T, a key gets at most
-// burst + perSecond*T events allowed. Check it for any rate, burst and
-// pattern of requests, including gaps long enough for the sweep to forget
-// the key.
-//
-//	go test ./internal/ratelimit -run XXX -fuzz FuzzNeverMoreThanTheBucket -fuzztime 50s
 func FuzzNeverMoreThanTheBucket(f *testing.F) {
 	f.Add(uint8(10), uint8(3), []byte{0, 0, 0, 0, 50, 0, 0, 255, 255, 0, 0, 0})
 	f.Add(uint8(1), uint8(1), []byte{0, 1, 0, 200, 0})
@@ -20,14 +14,12 @@ func FuzzNeverMoreThanTheBucket(f *testing.F) {
 		if rate == 0 || burst == 0 || len(gaps) > 400 {
 			t.Skip()
 		}
-		perSecond := float64(rate) / 4 // 0.25 to 63.75 a second
+		perSecond := float64(rate) / 4
 		c := newClock()
 		l := newTest(perSecond, int(burst), c)
 
 		var allowed []time.Time
 		for _, g := range gaps {
-			// Mostly short steps; a high byte is a long pause (up to ~2 min),
-			// past the idle time, so the key gets forgotten and recreated.
 			step := time.Duration(g) * 10 * time.Millisecond
 			if g > 240 {
 				step = time.Duration(g-240) * 8 * time.Second

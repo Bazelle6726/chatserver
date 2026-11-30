@@ -1,16 +1,13 @@
 package moderation
 
+// Comments for this file are in CODE_NOTES.md under "internal/moderation/roundtrip_fuzz_test.go".
+
 import (
 	"path/filepath"
 	"slices"
 	"testing"
 )
 
-// Saving the list writes it to its file "so changes survive a restart"
-// (service.saveWords). So whatever an admin has banned must come back
-// exactly from Load after Save: no word lost, none changed, none added.
-//
-//	go test ./internal/moderation -run XXX -fuzz FuzzSaveThenLoadKeepsTheList -fuzztime 50s
 func FuzzSaveThenLoadKeepsTheList(f *testing.F) {
 	f.Add("scam", "Fr4ud")
 	f.Add("ѕсаm", "café")

@@ -23,6 +23,58 @@ text.
 > withSuffix adds "-" and 4 random hex digits to base, shortening base if
 > needed so the result is still a valid length.
 
+## internal/chat/history_fuzz_test.go
+
+### `func FuzzHistoryKeepsNewest` (lines 9-15 at move)
+Status: explains
+> LastN's doc promises: "returns up to n of the newest messages, oldest
+> first", from a history that "keeps at most maxHistory messages". The ring
+> buffer is easy to get subtly wrong (where "oldest" is after wrapping), so
+> compare it with the obvious model, a plain list, after any mix of adds and
+> reads.
+>
+>	go test ./internal/chat -run XXX -fuzz FuzzHistoryKeepsNewest -fuzztime 50s
+
+### `func FuzzHistoryKeepsNewest`, `var all` (line 25 at move)
+Status: explains
+> every message ever added, oldest first
+
+### `func FuzzHistoryKeepsNewest`, `n :=` (line 35 at move)
+Status: explains
+> -1 up to size+1: below, inside and past the cap
+
+## internal/moderation/roundtrip_fuzz_test.go
+
+### `func FuzzSaveThenLoadKeepsTheList` (lines 9-13 at move)
+Status: explains
+> Saving the list writes it to its file "so changes survive a restart"
+> (service.saveWords). So whatever an admin has banned must come back
+> exactly from Load after Save: no word lost, none changed, none added.
+>
+>	go test ./internal/moderation -run XXX -fuzz FuzzSaveThenLoadKeepsTheList -fuzztime 50s
+
+## internal/ratelimit/ratelimit_fuzz_test.go
+
+### `func FuzzNeverMoreThanTheBucket` (lines 8-15 at move)
+Status: explains
+> The package promises "N a second on average, in bursts of up to M", and
+> that forgetting an idle key "loses nothing" (a bucket idle that long is
+> full anyway). Together: in any stretch of time T, a key gets at most
+> burst + perSecond*T events allowed. Check it for any rate, burst and
+> pattern of requests, including gaps long enough for the sweep to forget
+> the key.
+>
+>	go test ./internal/ratelimit -run XXX -fuzz FuzzNeverMoreThanTheBucket -fuzztime 50s
+
+### `func FuzzNeverMoreThanTheBucket`, `perSecond :=` (line 23 at move)
+Status: explains
+> 0.25 to 63.75 a second
+
+### `func FuzzNeverMoreThanTheBucket`, the `for _, g := range gaps` loop (lines 29-30 at move)
+Status: explains
+> Mostly short steps; a high byte is a long pause (up to ~2 min),
+> past the idle time, so the key gets forgotten and recreated.
+
 ## web/src/App.jsx
 
 ### `function App` (lines 15-17 at move)
@@ -33,12 +85,66 @@ live feed lives in roomFeed.js and keeps the callbacks it was created with).
 > them in effect dependencies, and a new function each render would restart
 > those effects (reconnecting the live feed) every time the status changed.
 
+### `const userAtLoad` (lines 8-9 at move)
+Status: explains
+> After a reload, the session cookie may still be good: ask who we are.
+> A 401 just means not signed in.
+
+### `function App`, state `me` (line 14 at move)
+Status: explains
+> {id, name, role}
+
+### `function App`, state `room` (line 15 at move)
+Status: explains
+> {id, name, members}
+
+### `function App`, state `joins` (line 17 at move)
+Status: explains
+> bumped after each join, so the room list refreshes its counts
+
+### `function App`, `const joined` (line 19 at move)
+Status: explains
+> In a transition, so the room list keeps showing while it reloads.
+
+### `function App`, `async function signOut` (line 31 at move)
+Status: explains
+> ends the session and clears the cookie
+
 ## web/src/components/ChatRoom.jsx
 
 ### `function ChatRoom`, inside its first `useEffect` (line 49 at move)
 Why moved: stale: the effect is gone. The feed now stops in roomFeed.js when
 the last component unsubscribes from useSyncExternalStore.
 > Cleanup: runs when the room changes or the component goes away.
+
+### `function ChatRoom` (lines 5-6 at move)
+Status: explains (the joining, live feed and history now happen in
+web/src/roomFeed.js, which OpenRoom reads)
+> One open room: joins it, starts the live feed, loads the history, and lets
+> you post. App gives it a new key per room, so switching rooms starts fresh.
+
+### `function OpenRoom`, `async function send` (line 31 at move)
+Status: explains
+> the live feed shows it, filtered like everyone else's
+
+### `function scrollIntoView` (lines 63-64 at move)
+Status: explains
+> Keep the newest message in view. A ref callback on the last message runs
+> each time a new message becomes the last one.
+
+## web/src/components/RoomList.jsx
+
+### `let cached` / `function roomsFor` (lines 4-6 at move)
+Status: explains
+> Load now, and again after every join (member counts move). The list is a
+> cached promise, read with use(): one request per user and join count, so
+> a re-render doesn't fetch again, and another user never sees this one's.
+
+## web/src/main.jsx
+
+### `createRoot(...).render`, the `<Suspense>` around `<App />` (line 8 at move)
+Status: explains
+> App waits for "who am I?" before its first render.
 
 ## web/src/useUserNames.js
 
